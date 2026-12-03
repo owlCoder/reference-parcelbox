@@ -35,6 +35,15 @@ internal sealed class ParcelRepository : IParcelRepository
             cancellationToken) ?? new Parcel();
     }
 
+    public async Task<IReadOnlyList<Parcel>> GetByStatusesAsync(IReadOnlyCollection<ParcelStatus> statuses, CancellationToken cancellationToken)
+    {
+        return await _db.Parcels
+            .AsNoTracking()
+            .Where(parcel => statuses.Contains(parcel.Status))
+            .OrderBy(parcel => parcel.TrackingCode)
+            .ToListAsync(cancellationToken);
+    }
+
     public Task<ClaimResult> TryBeginStorageAsync(Guid parcelId, CancellationToken cancellationToken)
     {
         return ChangeStatusAsync(parcelId, ParcelStatus.Registered, ParcelStatus.StoragePending, cancellationToken);
@@ -45,6 +54,11 @@ internal sealed class ParcelRepository : IParcelRepository
         return ChangeStatusAsync(parcelId, ParcelStatus.StoragePending, ParcelStatus.Registered, cancellationToken);
     }
 
+    public Task<ClaimResult> TryCompleteStorageAsync(Guid parcelId, CancellationToken cancellationToken)
+    {
+        return ChangeStatusAsync(parcelId, ParcelStatus.StoragePending, ParcelStatus.Stored, cancellationToken);
+    }
+
     public Task<ClaimResult> TryBeginPickupAsync(Guid parcelId, CancellationToken cancellationToken)
     {
         return ChangeStatusAsync(parcelId, ParcelStatus.Stored, ParcelStatus.PickupPending, cancellationToken);
@@ -53,6 +67,11 @@ internal sealed class ParcelRepository : IParcelRepository
     public Task<ClaimResult> TryResetPickupAsync(Guid parcelId, CancellationToken cancellationToken)
     {
         return ChangeStatusAsync(parcelId, ParcelStatus.PickupPending, ParcelStatus.Stored, cancellationToken);
+    }
+
+    public Task<ClaimResult> TryCompletePickupAsync(Guid parcelId, CancellationToken cancellationToken)
+    {
+        return ChangeStatusAsync(parcelId, ParcelStatus.PickupPending, ParcelStatus.PickedUp, cancellationToken);
     }
 
     private async Task<ClaimResult> ChangeStatusAsync(Guid parcelId, ParcelStatus expected, ParcelStatus desired, CancellationToken cancellationToken)

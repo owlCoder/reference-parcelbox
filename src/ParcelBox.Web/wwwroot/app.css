@@ -705,3 +705,76 @@ select:focus {
         flex-direction: column;
     }
 }
+
+.status-badge.pending {
+    color: #9a3412;
+    background: #ffedd5;
+}
+
+.recovery-list {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.recovery-item {
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.75rem 0.9rem;
+    border: 1px solid #f5d0a9;
+    border-radius: 0.75rem;
+    background: #fff8f1;
+}
+
+.recovery-item-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+}
+
+.recovery-item-details {
+    color: #5b6b80;
+    font-size: 0.8rem;
+}
+
+.recovery-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 0.35rem;
+}
+
+.locker-cell.out-of-service {
+    border-color: #f3a3a3;
+    background: repeating-linear-gradient(135deg, #fff5f5, #fff5f5 10px, #fdeaea 10px, #fdeaea 20px);
+}
+
+.out-of-service .locker-state-dot {
+    background: #dc2626;
+}
+
+.status-badge.out-of-service {
+    color: #991b1b;
+    background: #fee2e2;
+}
+
+.recovery-item.out-of-service-item {
+    border-color: #f3a3a3;
+    background: #fff5f5;
+}
+
+.recovery-section-title {
+    margin: 1rem 0 0.5rem;
+    color: #42546a;
+    font-size: 0.85rem;
+}
+
+.history-note {
+    display: block;
+    margin-top: 0.2rem;
+    color: #7a899b;
+    font-style: italic;
+}

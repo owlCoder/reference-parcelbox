@@ -1,8 +1,8 @@
 using System.Text.Json;
 using ParcelBox.Web.Common.Results;
 using ParcelBox.Web.Contracts;
-using ParcelBox.Web.Interfaces;
 using ParcelBox.Web.Enums;
+using ParcelBox.Web.Interfaces;
 
 namespace ParcelBox.Web.Clients;
 
@@ -35,6 +35,31 @@ public sealed class ParcelBoxApiClient : ServiceClientBase, IParcelBoxApiClient
     public Task<ClientResult<List<CompartmentDetailsDto>>> ListCompartmentsAsync(CancellationToken cancellationToken = default)
     {
         return SendAndReadAsync<List<CompartmentDetailsDto>>(() => HttpClient.GetAsync("api/lockers/compartments", cancellationToken), cancellationToken);
+    }
+
+    public Task<ClientResult<List<PendingOperationDto>>> ListPendingOperationsAsync(CancellationToken cancellationToken = default)
+    {
+        return SendAndReadAsync<List<PendingOperationDto>>(() => HttpClient.GetAsync("api/recovery/pending", cancellationToken), cancellationToken);
+    }
+
+    public Task<ClientResult<List<RecoveryRecordDto>>> ListRecoveryHistoryAsync(CancellationToken cancellationToken = default)
+    {
+        return SendAndReadAsync<List<RecoveryRecordDto>>(() => HttpClient.GetAsync("api/recovery/history", cancellationToken), cancellationToken);
+    }
+
+    public Task<ClientResult<ResolveStorageResultDto>> ResolveStorageAsync(Guid parcelId, ResolveStorageRequestDto request, CancellationToken cancellationToken = default)
+    {
+        return SendAndReadAsync<ResolveStorageResultDto>(() => HttpClient.PostAsJsonAsync($"api/recovery/storage/{parcelId}", request, _jsonOptions, cancellationToken), cancellationToken);
+    }
+
+    public Task<ClientResult<ResolvePickupResultDto>> ResolvePickupAsync(Guid parcelId, ResolvePickupRequestDto request, CancellationToken cancellationToken = default)
+    {
+        return SendAndReadAsync<ResolvePickupResultDto>(() => HttpClient.PostAsJsonAsync($"api/recovery/pickup/{parcelId}", request, _jsonOptions, cancellationToken), cancellationToken);
+    }
+
+    public Task<ClientResult<ReturnCompartmentResultDto>> ReturnCompartmentToServiceAsync(Guid compartmentId, ReturnCompartmentRequestDto request, CancellationToken cancellationToken = default)
+    {
+        return SendAndReadAsync<ReturnCompartmentResultDto>(() => HttpClient.PostAsJsonAsync($"api/recovery/compartments/{compartmentId}/return-to-service", request, _jsonOptions, cancellationToken), cancellationToken);
     }
 
     public async Task<ClientResult> PickupAsync(string trackingCode, string pickupCode, CancellationToken cancellationToken = default)

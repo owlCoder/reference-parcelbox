@@ -26,6 +26,16 @@ internal sealed class ParcelRepositoryFake : IParcelRepository
             Items.SingleOrDefault(parcel => parcel.TrackingCode == trackingCode) ?? new Parcel());
     }
 
+    public Task<IReadOnlyList<Parcel>> GetByStatusesAsync(IReadOnlyCollection<ParcelStatus> statuses, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<Parcel> result = Items
+            .Where(parcel => statuses.Contains(parcel.Status))
+            .OrderBy(parcel => parcel.TrackingCode)
+            .ToList();
+
+        return Task.FromResult(result);
+    }
+
     public Task<ClaimResult> TryBeginStorageAsync(Guid parcelId, CancellationToken cancellationToken)
     {
         return ChangeStatusAsync(parcelId, ParcelStatus.Registered, ParcelStatus.StoragePending);
@@ -36,6 +46,11 @@ internal sealed class ParcelRepositoryFake : IParcelRepository
         return ChangeStatusAsync(parcelId, ParcelStatus.StoragePending, ParcelStatus.Registered);
     }
 
+    public Task<ClaimResult> TryCompleteStorageAsync(Guid parcelId, CancellationToken cancellationToken)
+    {
+        return ChangeStatusAsync(parcelId, ParcelStatus.StoragePending, ParcelStatus.Stored);
+    }
+
     public Task<ClaimResult> TryBeginPickupAsync(Guid parcelId, CancellationToken cancellationToken)
     {
         return ChangeStatusAsync(parcelId, ParcelStatus.Stored, ParcelStatus.PickupPending);
@@ -44,6 +59,11 @@ internal sealed class ParcelRepositoryFake : IParcelRepository
     public Task<ClaimResult> TryResetPickupAsync(Guid parcelId, CancellationToken cancellationToken)
     {
         return ChangeStatusAsync(parcelId, ParcelStatus.PickupPending, ParcelStatus.Stored);
+    }
+
+    public Task<ClaimResult> TryCompletePickupAsync(Guid parcelId, CancellationToken cancellationToken)
+    {
+        return ChangeStatusAsync(parcelId, ParcelStatus.PickupPending, ParcelStatus.PickedUp);
     }
 
     private Task<ClaimResult> ChangeStatusAsync(Guid parcelId, ParcelStatus expected, ParcelStatus desired)
