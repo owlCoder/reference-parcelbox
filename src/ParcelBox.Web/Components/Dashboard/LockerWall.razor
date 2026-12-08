@@ -18,7 +18,7 @@
         {
             @foreach (var compartment in Compartments)
             {
-                <div class="locker-cell @GetCompartmentClass(compartment)">
+                <div class="locker-cell @GetCompartmentClass(compartment)" title="@compartment.OutOfServiceReason">
                     <div class="locker-door-top">
                         <span class="locker-number">@compartment.Number</span>
                         <span class="size-chip">@compartment.Size</span>
@@ -31,7 +31,7 @@
 
                     <div class="locker-door-bottom">
                         <span>@compartment.LockerCode</span>
-                        <span>@(compartment.ParcelId.HasValue ? "Parcel assigned" : "Ready")</span>
+                        <span>@GetDoorNote(compartment)</span>
                     </div>
                 </div>
             }
@@ -48,8 +48,23 @@
 
     private string GetCompartmentClass(CompartmentDetailsDto compartment)
     {
-        var statusClass = compartment.Status == CompartmentStatus.Available ? "available" : "occupied";
+        var statusClass = compartment.Status switch
+        {
+            CompartmentStatus.Available => "available",
+            CompartmentStatus.OutOfService => "out-of-service",
+            _ => "occupied"
+        };
         var currentClass = CurrentParcel?.CompartmentNumber == compartment.Number ? " current" : string.Empty;
         return statusClass + currentClass;
+    }
+
+    private static string GetDoorNote(CompartmentDetailsDto compartment)
+    {
+        if (compartment.Status == CompartmentStatus.OutOfService)
+        {
+            return "Out of service";
+        }
+
+        return compartment.ParcelId.HasValue ? "Parcel assigned" : "Ready";
     }
 }

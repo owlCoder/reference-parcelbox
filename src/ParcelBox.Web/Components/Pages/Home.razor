@@ -27,6 +27,14 @@
                             Busy="_busy"
                             PickupRequested="PickupAsync"
                             ReissueRequested="ReissuePickupCodeAsync" />
+
+                <RecoveryPanel Operations="_pendingOperations"
+                               OutOfServiceCompartments="OutOfServiceCompartments"
+                               Form="_recoveryForm"
+                               Busy="_busy"
+                               StorageResolutionRequested="ResolveStorageAsync"
+                               PickupResolutionRequested="ResolvePickupAsync"
+                               CompartmentReturnRequested="ReturnCompartmentToServiceAsync" />
             </div>
 
             <div class="visual-column">
@@ -35,6 +43,7 @@
 
                 <ActivityPanel Items="_activity"
                                ClearRequested="ClearActivity" />
+                <RecoveryHistoryPanel Records="_recoveryHistory" />
             </div>
         </section>
 

@@ -1,0 +1,173 @@
+<article class="surface action-card">
+    <div class="card-title-row">
+        <div class="step-badge">04</div>
+        <div>
+            <h2>Operator review</h2>
+        </div>
+    </div>
+
+    @if (Operations.Count == 0 && OutOfServiceCompartments.Count == 0)
+    {
+        <div class="empty-state small-empty">
+            <strong>Nothing to review</strong>
+            <p>Uncertain storage or pickup operations and out-of-service compartments appear here.</p>
+        </div>
+    }
+    else
+    {
+        <div class="form-grid">
+            <label>
+                <span>Operator name</span>
+                <input @bind="Form.OperatorName" placeholder="Your name" autocomplete="off" />
+            </label>
+
+            <label>
+                <span>Note / out-of-service reason</span>
+                <input @bind="Form.Note" placeholder="Required when marking a compartment faulty" autocomplete="off" />
+            </label>
+        </div>
+
+        @if (Operations.Count > 0)
+        {
+            <ul class="recovery-list">
+                @foreach (var operation in Operations)
+                {
+                    <li class="recovery-item">
+                        <div class="recovery-item-heading">
+                            <strong>@operation.TrackingCode</strong>
+                            <span class="status-badge pending">@GetOperationLabel(operation.OperationType)</span>
+                        </div>
+                        <span class="recovery-item-details">@operation.Size · @GetCompartmentLabel(operation)</span>
+
+                        @if (operation.OperationType == PendingOperationType.Storage)
+                        {
+                            <div class="recovery-actions">
+                                @if (operation.CompartmentNumber is not null)
+                                {
+                                    <button class="button primary small" type="button" disabled="@Busy"
+                                            @onclick="() => RequestStorageResolution(operation, StorageResolution.ParcelInside)">
+                                        Parcel inside
+                                    </button>
+                                }
+
+                                <button class="button quiet small" type="button" disabled="@Busy"
+                                        @onclick="() => RequestStorageResolution(operation, StorageResolution.CompartmentEmpty)">
+                                    Empty, release
+                                </button>
+
+                                @if (operation.CompartmentNumber is not null)
+                                {
+                                    <button class="button accent small" type="button" disabled="@Busy"
+                                            @onclick="() => RequestStorageResolution(operation, StorageResolution.CompartmentFaulty)">
+                                        Empty, faulty
+                                    </button>
+                                }
+                            </div>
+                        }
+
+                        @if (operation.OperationType == PendingOperationType.Pickup)
+                        {
+                            <div class="recovery-actions">
+                                <button class="button primary small" type="button" disabled="@Busy"
+                                        @onclick="() => RequestPickupResolution(operation, PickupResolution.ParcelPickedUp)">
+                                    Picked up
+                                </button>
+
+                                <button class="button quiet small" type="button" disabled="@Busy"
+                                        @onclick="() => RequestPickupResolution(operation, PickupResolution.ParcelStillInside)">
+                                    Still inside
+                                </button>
+                            </div>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+
+        @if (OutOfServiceCompartments.Count > 0)
+        {
+            <h3 class="recovery-section-title">Out of service</h3>
+
+            <ul class="recovery-list">
+                @foreach (var compartment in OutOfServiceCompartments)
+                {
+                    <li class="recovery-item out-of-service-item">
+                        <div class="recovery-item-heading">
+                            <strong>@compartment.LockerCode / @compartment.Number</strong>
+                            <span class="status-badge out-of-service">Out of service</span>
+                        </div>
+                        <span class="recovery-item-details">@compartment.Size · @GetOutOfServiceDetails(compartment)</span>
+
+                        <div class="recovery-actions">
+                            <button class="button primary small" type="button" disabled="@Busy"
+                                    @onclick="() => CompartmentReturnRequested.InvokeAsync(compartment)">
+                                Return to service
+                            </button>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    }
+</article>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<PendingOperationDto> Operations { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<CompartmentDetailsDto> OutOfServiceCompartments { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public RecoveryForm Form { get; set; } = default!;
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public EventCallback<StorageResolutionChoice> StorageResolutionRequested { get; set; }
+
+    [Parameter]
+    public EventCallback<PickupResolutionChoice> PickupResolutionRequested { get; set; }
+
+    [Parameter]
+    public EventCallback<CompartmentDetailsDto> CompartmentReturnRequested { get; set; }
+
+    private Task RequestStorageResolution(PendingOperationDto operation, StorageResolution resolution)
+    {
+        return StorageResolutionRequested.InvokeAsync(new StorageResolutionChoice(operation.ParcelId, resolution));
+    }
+
+    private Task RequestPickupResolution(PendingOperationDto operation, PickupResolution resolution)
+    {
+        return PickupResolutionRequested.InvokeAsync(new PickupResolutionChoice(operation.ParcelId, resolution));
+    }
+
+    private static string GetOperationLabel(PendingOperationType operationType)
+    {
+        return operationType switch
+        {
+            PendingOperationType.Storage => "Storage pending",
+            PendingOperationType.Pickup => "Pickup pending",
+            _ => "Pending"
+        };
+    }
+
+    private static string GetCompartmentLabel(PendingOperationDto operation)
+    {
+        return operation.CompartmentNumber is null
+            ? "No compartment linked"
+            : $"{operation.LockerCode} / {operation.CompartmentNumber}";
+    }
+
+    private static string GetOutOfServiceDetails(CompartmentDetailsDto compartment)
+    {
+        var reason = string.IsNullOrWhiteSpace(compartment.OutOfServiceReason)
+            ? "No reason recorded"
+            : compartment.OutOfServiceReason;
+
+        return compartment.OutOfServiceSince is null
+            ? reason
+            : $"{reason} · since {compartment.OutOfServiceSince.Value.ToLocalTime():dd.MM. HH:mm}";
+    }
+}

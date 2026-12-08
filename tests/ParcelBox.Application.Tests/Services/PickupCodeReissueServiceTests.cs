@@ -1,5 +1,7 @@
 using ParcelBox.Application.Enums;
+using ParcelBox.Application.Interfaces.Services;
 using ParcelBox.Application.Services;
+using ParcelBox.Application.Services.CompartmentSelection;
 using ParcelBox.Application.Tests.TestContexts;
 using ParcelBox.Application.Tests.TestDoubles;
 using ParcelBox.Domain.Common.Enums;
@@ -211,8 +213,14 @@ public sealed class PickupCodeReissueServiceTests
 
         var pickupAccessService = new PickupAccessService(pickupAccesses, pickupCodes);
         var notificationService = new NotificationService(messageGateway);
-        var lockerService = new LockerService(compartments, lockerController);
+        ICompartmentSelectionStrategy[] strategies =
+        [
+            new CompactCompartmentSelectionStrategy(),
+            new PreserveLargeCompartmentSelectionStrategy(),
+            new BalancedCompartmentSelectionStrategy()
+        ];
 
+        var lockerService = new LockerService(compartments, lockerController, strategies);
         var service = new PickupCodeReissueService(
             parcels,
             pickupAccessService,

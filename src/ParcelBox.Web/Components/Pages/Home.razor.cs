@@ -19,10 +19,14 @@ public partial class Home
 
     private readonly RegisterParcelForm _registerForm = new();
     private readonly PickupForm _pickupForm = new();
+    private readonly RecoveryForm _recoveryForm = new();
+    private List<CompartmentDetailsDto> OutOfServiceCompartments =>
+        _compartments.Where(compartment => compartment.Status == CompartmentStatus.OutOfService).ToList();
     private readonly List<ActivityEntry> _activity = [];
-
     private ParcelDetailsDto? _currentParcel;
     private List<CompartmentDetailsDto> _compartments = [];
+    private List<PendingOperationDto> _pendingOperations = [];
+    private List<RecoveryRecordDto> _recoveryHistory = [];
     private List<SentMessageDto> _messages = [];
     private LockerMode? _lockerMode;
     private MessageGatewayMode? _messageMode;
@@ -110,6 +114,28 @@ public partial class Home
         });
     }
 
+    private Task ResolveStorageAsync(StorageResolutionChoice choice)
+    {
+        return ExecuteAsync(async () =>
+        {
+            var request = new ResolveStorageRequestDto(choice.Resolution, _recoveryForm.OperatorName, _recoveryForm.Note);
+            var result = await Api.ResolveStorageAsync(choice.ParcelId, request);
+
+            if (result.IsFailure)
+            {
+                AddActivity($"Storage resolution failed: {result.Error}");
+                await RefreshOperationalStateAsync();
+                return;
+            }
+
+            AddActivity(DescribeStorageResolution(result.Value));
+            _recoveryForm.Note = string.Empty;
+
+            await RefreshCurrentParcelAsync();
+            await RefreshOperationalStateAsync();
+        });
+    }
+
     private Task ReissuePickupCodeAsync()
     {
         return ExecuteAsync(async () =>
@@ -127,6 +153,61 @@ public partial class Home
             _pickupForm.Code = string.Empty;
             AddActivity($"New pickup code issued for {result.Value.TrackingCode}; message {result.Value.MessageDelivery}.");
             await RefreshCurrentParcelAsync();
+            await RefreshOperationalStateAsync();
+        });
+    }
+
+    private string DescribeStorageResolution(ResolveStorageResultDto result)
+    {
+        var compartment = result.CompartmentStatus is null
+            ? "no compartment"
+            : $"compartment {result.CompartmentStatus}";
+        var message = result.MessageDelivery is null
+            ? string.Empty
+            : $"; message {result.MessageDelivery}";
+
+        return $"{_recoveryForm.OperatorName.Trim()} resolved {result.TrackingCode}: parcel {result.ParcelStatus}, {compartment}{message}.";
+    }
+
+    private Task ResolvePickupAsync(PickupResolutionChoice choice)
+    {
+        return ExecuteAsync(async () =>
+        {
+            var request = new ResolvePickupRequestDto(choice.Resolution, _recoveryForm.OperatorName, _recoveryForm.Note);
+            var result = await Api.ResolvePickupAsync(choice.ParcelId, request);
+
+            if (result.IsFailure)
+            {
+                AddActivity($"Pickup resolution failed: {result.Error}");
+                await RefreshOperationalStateAsync();
+                return;
+            }
+
+            AddActivity($"{_recoveryForm.OperatorName.Trim()} resolved pickup of {result.Value.TrackingCode}: parcel {result.Value.ParcelStatus}, compartment {result.Value.CompartmentStatus}.");
+            _recoveryForm.Note = string.Empty;
+
+            await RefreshCurrentParcelAsync();
+            await RefreshOperationalStateAsync();
+        });
+    }
+
+    private Task ReturnCompartmentToServiceAsync(CompartmentDetailsDto compartment)
+    {
+        return ExecuteAsync(async () =>
+        {
+            var request = new ReturnCompartmentRequestDto(_recoveryForm.OperatorName, _recoveryForm.Note);
+            var result = await Api.ReturnCompartmentToServiceAsync(compartment.Id, request);
+
+            if (result.IsFailure)
+            {
+                AddActivity($"Return to service failed: {result.Error}");
+                await RefreshOperationalStateAsync();
+                return;
+            }
+
+            AddActivity($"{_recoveryForm.OperatorName.Trim()} returned {result.Value.LockerCode}/{result.Value.CompartmentNumber} to service.");
+            _recoveryForm.Note = string.Empty;
+
             await RefreshOperationalStateAsync();
         });
     }
@@ -149,6 +230,10 @@ public partial class Home
         var compartments = await Api.ListCompartmentsAsync();
 
         _compartments = compartments.IsSuccess ? compartments.Value : [];
+        var pendingOperations = await Api.ListPendingOperationsAsync();
+        _pendingOperations = pendingOperations.IsSuccess ? pendingOperations.Value : [];
+        var recoveryHistory = await Api.ListRecoveryHistoryAsync();
+        _recoveryHistory = recoveryHistory.IsSuccess ? recoveryHistory.Value : [];
         var lockerMode = await LockerController.GetModeAsync();
         _lockerMode = lockerMode.IsSuccess ? lockerMode.Value : null;
         var messageMode = await MessageGateway.GetModeAsync();
