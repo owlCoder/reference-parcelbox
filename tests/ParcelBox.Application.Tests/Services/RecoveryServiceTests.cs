@@ -1,5 +1,6 @@
 using ParcelBox.Application.DTOs.Recovery;
 using ParcelBox.Application.Enums;
+using ParcelBox.Application.Policies;
 using ParcelBox.Application.Services;
 using ParcelBox.Application.Tests.TestDoubles;
 using ParcelBox.Domain.Common.Enums;
@@ -325,7 +326,7 @@ public sealed class RecoveryServiceTests
         var pickupAccess = new PickupAccessService(_pickupAccesses, new PickupCodeServiceFake());
         var notifications = new NotificationService(_messageGateway);
 
-        return new RecoveryService(_parcels, _compartments, _recoveryRecords, _pickupAccesses, pickupAccess, notifications, _unitOfWork, new FixedTimeProvider(Now));
+        return new RecoveryService(_parcels, _compartments, _recoveryRecords, _pickupAccesses, pickupAccess, notifications, _unitOfWork, new ParcelReturnPolicy(), new FixedTimeProvider(Now));
     }
 
     private static ResolveStorageInputDto StorageInput(Guid parcelId, StorageResolution resolution, string? note = null)

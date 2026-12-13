@@ -3,6 +3,7 @@ using ParcelBox.Application.DTOs.Notifications;
 using ParcelBox.Application.DTOs.Recovery;
 using ParcelBox.Application.Enums;
 using ParcelBox.Application.Interfaces.Persistence;
+using ParcelBox.Application.Interfaces.Policies;
 using ParcelBox.Application.Interfaces.Repositories;
 using ParcelBox.Application.Interfaces.Services;
 using ParcelBox.Domain.Lockers.Enums;
@@ -26,9 +27,10 @@ public sealed class RecoveryService : IRecoveryService
     private readonly IPickupAccessService _pickupAccess;
     private readonly INotificationService _notifications;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IParcelReturnPolicy _returnPolicy;
     private readonly TimeProvider _timeProvider;
 
-    public RecoveryService(IParcelRepository parcels, ICompartmentRepository compartments, IRecoveryRecordRepository recoveryRecords, IPickupAccessRepository pickupAccesses, IPickupAccessService pickupAccess, INotificationService notifications, IUnitOfWork unitOfWork, TimeProvider timeProvider)
+    public RecoveryService(IParcelRepository parcels, ICompartmentRepository compartments, IRecoveryRecordRepository recoveryRecords, IPickupAccessRepository pickupAccesses, IPickupAccessService pickupAccess, INotificationService notifications, IUnitOfWork unitOfWork, IParcelReturnPolicy returnPolicy, TimeProvider timeProvider)
     {
         _parcels = parcels;
         _compartments = compartments;
@@ -37,6 +39,7 @@ public sealed class RecoveryService : IRecoveryService
         _pickupAccess = pickupAccess;
         _notifications = notifications;
         _unitOfWork = unitOfWork;
+        _returnPolicy = returnPolicy;
         _timeProvider = timeProvider;
     }
 
@@ -107,6 +110,8 @@ public sealed class RecoveryService : IRecoveryService
 
                 pickupCode = preparation.Value.Code;
                 ConfirmStorage(parcel, compartment, now);
+                parcel.PickupDeadline = now.Add(_returnPolicy.PickupPeriod);
+                parcel.ReminderSentAt = null;
             }
             else
             {
