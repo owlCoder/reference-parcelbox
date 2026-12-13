@@ -23,6 +23,7 @@ internal static class PickupErrorHttpExtensions
             PickupOperationError.CompartmentStateConflict => ProblemResults.Create(error, 409, "Compartment state changed during pickup."),
             PickupOperationError.PersistenceUnavailable => ProblemResults.Create(error, 503, "Database operation failed. Try again later."),
             PickupOperationError.PickupRecoveryRequired => ProblemResults.Create(error, 503, "Pickup requires operator reconciliation before retrying."),
+            PickupOperationError.ParcelAwaitingReturn => ProblemResults.Create(error, 409, "The pickup deadline has passed. The parcel is being returned to the sender."),
             _ => ProblemResults.Create(error, 500, "The operation could not be completed.")
         };
     }
