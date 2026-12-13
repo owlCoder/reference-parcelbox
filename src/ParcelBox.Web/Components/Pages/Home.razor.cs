@@ -27,6 +27,7 @@ public partial class Home
     private List<CompartmentDetailsDto> _compartments = [];
     private List<PendingOperationDto> _pendingOperations = [];
     private List<RecoveryRecordDto> _recoveryHistory = [];
+    private List<ReturnParcelDto> _awaitingReturn = [];
     private List<SentMessageDto> _messages = [];
     private LockerMode? _lockerMode;
     private MessageGatewayMode? _messageMode;
@@ -212,6 +213,48 @@ public partial class Home
         });
     }
 
+    private Task ProcessDeadlinesAsync()
+    {
+        return ExecuteAsync(async () =>
+        {
+            var result = await Api.ProcessDeadlinesAsync();
+
+            if (result.IsFailure)
+            {
+                AddActivity($"Deadline processing failed: {result.Error}");
+                return;
+            }
+
+            var summary = result.Value;
+            AddActivity($"Pickup deadlines processed: {summary.ParcelsExpired} expired " +
+                $"({summary.ExpiryNoticesFailed} notices failed), {summary.RemindersSent} reminders sent " +
+                $"({summary.RemindersFailed} failed).");
+
+            await RefreshCurrentParcelAsync();
+            await RefreshOperationalStateAsync();
+        });
+    }
+
+    private Task CollectForReturnAsync(ReturnParcelDto parcel)
+    {
+        return ExecuteAsync(async () =>
+        {
+            var result = await Api.CollectForReturnAsync(parcel.TrackingCode);
+
+            if (result.IsFailure)
+            {
+                AddActivity($"Return collection failed: {result.Error}");
+                await RefreshOperationalStateAsync();
+                return;
+            }
+
+            AddActivity($"Parcel {result.Value.TrackingCode} collected from {result.Value.LockerCode}/{result.Value.CompartmentNumber} and returned to the sender.");
+
+            await RefreshCurrentParcelAsync();
+            await RefreshOperationalStateAsync();
+        });
+    }
+
     private Task RefreshDashboardAsync()
     {
         return ExecuteAsync(async () =>
@@ -234,6 +277,8 @@ public partial class Home
         _pendingOperations = pendingOperations.IsSuccess ? pendingOperations.Value : [];
         var recoveryHistory = await Api.ListRecoveryHistoryAsync();
         _recoveryHistory = recoveryHistory.IsSuccess ? recoveryHistory.Value : [];
+        var awaitingReturn = await Api.ListAwaitingReturnAsync();
+        _awaitingReturn = awaitingReturn.IsSuccess ? awaitingReturn.Value : [];
         var lockerMode = await LockerController.GetModeAsync();
         _lockerMode = lockerMode.IsSuccess ? lockerMode.Value : null;
         var messageMode = await MessageGateway.GetModeAsync();

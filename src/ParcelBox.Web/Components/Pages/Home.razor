@@ -35,6 +35,11 @@
                                StorageResolutionRequested="ResolveStorageAsync"
                                PickupResolutionRequested="ResolvePickupAsync"
                                CompartmentReturnRequested="ReturnCompartmentToServiceAsync" />
+
+                <ReturnsPanel Parcels="_awaitingReturn"
+                              Busy="_busy"
+                              ProcessDeadlinesRequested="ProcessDeadlinesAsync"
+                              CollectRequested="CollectForReturnAsync" />
             </div>
 
             <div class="visual-column">

@@ -71,6 +71,13 @@
                     <span>Compartment</span>
                     <strong>@(CurrentParcel.CompartmentNumber ?? "—")</strong>
                 </div>
+                @if (CurrentParcel.PickupDeadline is not null)
+                {
+                    <div>
+                        <span>Pickup deadline</span>
+                        <strong>@CurrentParcel.PickupDeadline.Value.ToLocalTime().ToString("dd.MM. HH:mm")</strong>
+                    </div>
+                }
             </div>
 
             @if (CurrentParcel.Status == ParcelStatus.Registered)
@@ -134,6 +141,8 @@
             ParcelStatus.Registered => "neutral",
             ParcelStatus.Stored => "stored",
             ParcelStatus.PickedUp => "completed",
+            ParcelStatus.ReturnPending => "pending",
+            ParcelStatus.ReturnedToSender => "completed",
             _ => "neutral"
         };
     }

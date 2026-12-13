@@ -87,6 +87,21 @@ public sealed class ParcelBoxApiClient : ServiceClientBase, IParcelBoxApiClient
         return SendAndReadAsync<PickupCodeReissueResultDto>(() => HttpClient.PostAsync($"api/pickup/{Uri.EscapeDataString(trackingCode)}/reissue", null, cancellationToken), cancellationToken);
     }
 
+    public Task<ClientResult<DeadlineProcessingResultDto>> ProcessDeadlinesAsync(CancellationToken cancellationToken = default)
+    {
+        return SendAndReadAsync<DeadlineProcessingResultDto>(() => HttpClient.PostAsync("api/returns/process-deadlines", null, cancellationToken), cancellationToken);
+    }
+
+    public Task<ClientResult<List<ReturnParcelDto>>> ListAwaitingReturnAsync(CancellationToken cancellationToken = default)
+    {
+        return SendAndReadAsync<List<ReturnParcelDto>>(() => HttpClient.GetAsync("api/returns/pending", cancellationToken), cancellationToken);
+    }
+
+    public Task<ClientResult<CollectReturnResultDto>> CollectForReturnAsync(string trackingCode, CancellationToken cancellationToken = default)
+    {
+        return SendAndReadAsync<CollectReturnResultDto>(() => HttpClient.PostAsync($"api/returns/{Uri.EscapeDataString(trackingCode)}/collect", null, cancellationToken), cancellationToken);
+    }
+
     private async Task<ClientResult<T>> SendAndReadAsync<T>(Func<Task<HttpResponseMessage>> request, CancellationToken cancellationToken) where T : class, new()
     {
         try

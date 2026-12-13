@@ -6,5 +6,7 @@ public enum ParcelStatus
     Stored = 2,
     PickedUp = 3,
     StoragePending = 4,
-    PickupPending = 5
+    PickupPending = 5,
+    ReturnPending = 6,
+    ReturnedToSender = 7
 }
