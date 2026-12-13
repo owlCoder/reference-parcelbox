@@ -22,6 +22,7 @@ public static class DependencyInjection
         services.AddScoped<IPickupService, PickupService>();
         services.AddScoped<IPickupCodeReissueService, PickupCodeReissueService>();
         services.AddScoped<INotificationService, NotificationService>();
+        services.AddScoped<IParcelReturnService, ParcelReturnService>();
         services.TryAddSingleton<IParcelReturnPolicy>(new ParcelReturnPolicy());
         services.AddSingleton(TimeProvider.System);
 

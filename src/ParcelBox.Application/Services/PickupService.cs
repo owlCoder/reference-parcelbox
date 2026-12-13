@@ -49,6 +49,11 @@ public sealed class PickupService : IPickupService
             return Result<PickupOperationError>.Failure(PickupOperationError.ParcelNotFound);
         }
 
+        if (parcel.Status == ParcelStatus.ReturnPending)
+        {
+            return Result<PickupOperationError>.Failure(PickupOperationError.ParcelAwaitingReturn);
+        }
+
         if (parcel.Status != ParcelStatus.Stored)
         {
             return Result<PickupOperationError>.Failure(PickupOperationError.ParcelNotStored);
