@@ -91,6 +91,32 @@ Rules:
 
 See [recovery guidance](docs/recovery.md) for the full decision table.
 
+## Pickup deadline and return to sender
+
+Previously a stored parcel had no deadline. The pickup code expires after 24 hours, but the recipient could request a new code any number of times, so a parcel that was never collected stayed in its compartment indefinitely and the compartment was never released. A stored parcel now has a pickup deadline:
+
+- **Web:** the parcel details show the **Pickup deadline**. The **Returns to sender** panel processes deadlines and lists parcels awaiting return, with a **Collect for return** action for the courier.
+- **API:** `POST /api/returns/process-deadlines`, `GET /api/returns/pending`, `POST /api/returns/{trackingCode}/collect`
+
+Rules:
+
+- When a parcel is stored (directly or by an operator's *Parcel inside* decision), its deadline is set to the storage time plus the pickup period (default 5 days).
+- Processing deadlines first expires overdue parcels, then sends reminders. It is safe to run repeatedly: each step uses a conditional status change, so a parcel is expired only once.
+- **Reminder:** one message is sent when less than the reminder lead time (default 24 hours) remains. A failed reminder is not recorded and is attempted again on the next run.
+- **Expiry:** a `Stored` parcel whose deadline has passed moves to `ReturnPending` and its pickup access is revoked. Pickup and reissuing a code are rejected with `ParcelAwaitingReturn`. The recipient is notified after the change is saved; a failed notice does not undo the expiry. A parcel whose pickup is in progress (`PickupPending`) is not expired.
+- **Collection for return:** the compartment is opened before anything is changed. On success the parcel moves to `ReturnedToSender` and the compartment is released in one transaction. If the Locker Controller is jammed or unavailable, nothing changes: the parcel stays `ReturnPending`, the compartment stays occupied, and the courier can try again.
+
+Both periods are configured in the API settings, which makes the workflow easy to try in the demo:
+
+```json
+"ParcelReturns": {
+  "PickupPeriod": "5.00:00:00",
+  "ReminderLeadTime": "1.00:00:00"
+}
+```
+
+For example, set `ParcelReturns__PickupPeriod=00:03:00` and `ParcelReturns__ReminderLeadTime=00:02:00` to see a reminder after one minute and the expiry after three. Delete an existing local `parcelbox.db` first, because this change adds columns to the `parcels` table.
+
 ## Architecture
 
 ```text
