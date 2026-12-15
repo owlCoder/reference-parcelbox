@@ -17,5 +17,6 @@ public enum PickupOperationError
     LockerUnavailable = 12,
     CompartmentStateConflict = 13,
     PersistenceUnavailable = 14,
-    PickupRecoveryRequired = 15
+    PickupRecoveryRequired = 15,
+    ParcelAwaitingReturn = 16
 }

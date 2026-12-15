@@ -90,6 +90,10 @@ public sealed class ParcelService : IParcelService
             parcel.CompartmentNumber,
             parcel.CreatedAt,
             parcel.StoredAt,
-            parcel.PickedUpAt);
+            parcel.PickedUpAt)
+        {
+            PickupDeadline = parcel.PickupDeadline,
+            ReturnedAt = parcel.ReturnedAt
+        };
     }
 }

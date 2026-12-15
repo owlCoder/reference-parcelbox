@@ -44,6 +44,12 @@ public sealed class PickupCodeReissueService : IPickupCodeReissueService
                 PickupOperationError.ParcelNotFound);
         }
 
+        if (parcel.Status == ParcelStatus.ReturnPending)
+        {
+            return Result<PickupCodeReissueResultDto, PickupOperationError>.Failure(
+                PickupOperationError.ParcelAwaitingReturn);
+        }
+
         if (parcel.Status != ParcelStatus.Stored)
         {
             return Result<PickupCodeReissueResultDto, PickupOperationError>.Failure(

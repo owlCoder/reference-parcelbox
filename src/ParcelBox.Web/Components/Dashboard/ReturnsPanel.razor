@@ -1,0 +1,78 @@
+<article class="surface action-card">
+    <div class="card-title-row">
+        <div class="step-badge">05</div>
+        <div>
+            <h2>Returns to sender</h2>
+        </div>
+    </div>
+
+    <p class="recovery-item-details">
+        Stored parcels must be picked up before their deadline. The recipient gets one reminder shortly before it;
+        after the deadline the pickup code stops working and the parcel waits here for a courier.
+    </p>
+
+    <div class="recovery-actions">
+        <button class="button primary small" type="button" disabled="@Busy"
+                @onclick="ProcessDeadlinesRequested">
+            Process pickup deadlines
+        </button>
+    </div>
+
+    @if (Parcels.Count == 0)
+    {
+        <div class="empty-state small-empty">
+            <strong>No parcels awaiting return</strong>
+            <p>Parcels that were not picked up before their deadline appear here.</p>
+        </div>
+    }
+    else
+    {
+        <ul class="recovery-list">
+            @foreach (var parcel in Parcels)
+            {
+                <li class="recovery-item">
+                    <div class="recovery-item-heading">
+                        <strong>@parcel.TrackingCode</strong>
+                        <span class="status-badge pending">Return pending</span>
+                    </div>
+                    <span class="recovery-item-details">@parcel.Size · @GetCompartmentLabel(parcel) · @GetDeadlineLabel(parcel)</span>
+
+                    <div class="recovery-actions">
+                        <button class="button accent small" type="button" disabled="@Busy"
+                                @onclick="() => CollectRequested.InvokeAsync(parcel)">
+                            Collect for return
+                        </button>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</article>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ReturnParcelDto> Parcels { get; set; } = [];
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public EventCallback ProcessDeadlinesRequested { get; set; }
+
+    [Parameter]
+    public EventCallback<ReturnParcelDto> CollectRequested { get; set; }
+
+    private static string GetCompartmentLabel(ReturnParcelDto parcel)
+    {
+        return parcel.CompartmentNumber is null
+            ? "No compartment linked"
+            : $"{parcel.LockerCode} / {parcel.CompartmentNumber}";
+    }
+
+    private static string GetDeadlineLabel(ReturnParcelDto parcel)
+    {
+        return parcel.PickupDeadline is null
+            ? "No deadline recorded"
+            : $"deadline {parcel.PickupDeadline.Value.ToLocalTime():dd.MM. HH:mm}";
+    }
+}

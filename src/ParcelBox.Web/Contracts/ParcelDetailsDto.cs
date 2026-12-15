@@ -14,6 +14,8 @@ public sealed class ParcelDetailsDto
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? StoredAt { get; set; }
     public DateTimeOffset? PickedUpAt { get; set; }
+    public DateTimeOffset? PickupDeadline { get; set; }
+    public DateTimeOffset? ReturnedAt { get; set; }
 
     public ParcelDetailsDto()
     {

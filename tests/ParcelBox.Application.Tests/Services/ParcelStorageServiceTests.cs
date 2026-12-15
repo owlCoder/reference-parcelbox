@@ -1,5 +1,6 @@
 using ParcelBox.Application.Enums;
 using ParcelBox.Application.Interfaces.Services;
+using ParcelBox.Application.Policies;
 using ParcelBox.Application.Services;
 using ParcelBox.Application.Services.CompartmentSelection;
 using ParcelBox.Application.Tests.TestContexts;
@@ -37,6 +38,20 @@ public sealed class ParcelStorageServiceTests
         Assert.Equal(PickupMessageStatus.Delivered, result.Value.MessageDelivery);
         Assert.Equal(1, context.UnitOfWork.SaveCalls);
         Assert.NotNull(context.MessageGateway.LastMessage);
+    }
+
+    [Fact]
+    public async Task StoreAsync_SetsPickupDeadlineFromReturnPolicy()
+    {
+        var context = CreateContext();
+
+        await context.Service.StoreAsync(
+            context.Parcel.Id,
+            CompartmentSelectionStrategy.Compact,
+            CancellationToken.None);
+
+        Assert.Equal(Now.Add(ParcelReturnPolicy.DefaultPickupPeriod), context.Parcel.PickupDeadline);
+        Assert.Null(context.Parcel.ReminderSentAt);
     }
 
     [Fact]
@@ -182,6 +197,7 @@ public sealed class ParcelStorageServiceTests
             pickupAccessService,
             notificationService,
             unitOfWork,
+            new ParcelReturnPolicy(),
             new FixedTimeProvider(Now));
 
         return new ParcelStorageTestContext(

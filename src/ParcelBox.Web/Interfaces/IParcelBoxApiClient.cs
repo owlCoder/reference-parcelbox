@@ -27,4 +27,10 @@ public interface IParcelBoxApiClient : IServiceHealthClient
     Task<ClientResult> PickupAsync(string trackingCode, string pickupCode, CancellationToken cancellationToken = default);
 
     Task<ClientResult<PickupCodeReissueResultDto>> ReissuePickupCodeAsync(string trackingCode, CancellationToken cancellationToken = default);
+
+    Task<ClientResult<DeadlineProcessingResultDto>> ProcessDeadlinesAsync(CancellationToken cancellationToken = default);
+
+    Task<ClientResult<List<ReturnParcelDto>>> ListAwaitingReturnAsync(CancellationToken cancellationToken = default);
+
+    Task<ClientResult<CollectReturnResultDto>> CollectForReturnAsync(string trackingCode, CancellationToken cancellationToken = default);
 }

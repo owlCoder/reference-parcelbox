@@ -15,4 +15,7 @@ public sealed class Parcel
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? StoredAt { get; set; }
     public DateTimeOffset? PickedUpAt { get; set; }
+    public DateTimeOffset? PickupDeadline { get; set; }
+    public DateTimeOffset? ReminderSentAt { get; set; }
+    public DateTimeOffset? ReturnedAt { get; set; }
 }
