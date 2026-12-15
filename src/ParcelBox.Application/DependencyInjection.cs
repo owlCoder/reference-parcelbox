@@ -2,8 +2,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using ParcelBox.Application.Interfaces.Policies;
 using ParcelBox.Application.Interfaces.Services;
-using ParcelBox.Application.Services;
 using ParcelBox.Application.Policies;
+using ParcelBox.Application.Services;
 using ParcelBox.Application.Services.CompartmentSelection;
 
 namespace ParcelBox.Application;
